@@ -21,7 +21,7 @@ runs:
     - name: Изощрённые мутации
       uses: actions/setup-python@v5
       with:
-        python-version: '3.10'
+        python-version: '3.13'
 
     - name: Широта дебилизации
       shell: bash
