@@ -15,6 +15,10 @@ inputs:
     description: 'Message passed from a previous action'
     required: false
     default: ''
+  parse-mode:
+    description: "Telegram parse_mode for the message: '' (plain text), 'MarkdownV2' or 'HTML'. The message must already be written in it; the quote around it is escaped here."
+    required: false
+    default: ''
 runs:
   using: "composite"
   steps:
@@ -35,20 +39,31 @@ runs:
         TG_TOKEN: ${{ inputs.tg-token }}
         TG_CHAT: ${{ inputs.tg-chat }}
         MESSAGE: ${{ inputs.message }}
+        PARSE_MODE: ${{ inputs.parse-mode }}
       run: |
         python3 - << 'EOF'
-        import json, os, urllib.request
+        import html, json, os, re, urllib.request
         from pyletov import letov
       
         token = os.environ["TG_TOKEN"]
         chat = os.environ["TG_CHAT"]
         message = os.environ["MESSAGE"]
+        mode = os.environ.get("PARSE_MODE", "")
+
+        # The quote around the message is plain text: escape it for the mode.
+        if mode == "MarkdownV2":
+            esc = lambda t: re.sub(r"([_*\[\]()~`>#+\-=|{}.!\\])", r"\\\1", t)
+        elif mode == "HTML":
+            esc = html.escape
+        else:
+            esc = lambda t: t
         
         payload = {
             "chat_id": chat,
-            "text": f"Как говорил Летов {letov()} и {message}.",
-            "parse_mode": "MarkdownV2",
+            "text": f"{esc('Как говорил Летов')} {esc(letov())} {esc('и')} {message}{esc('.')}",
         }
+        if mode:
+            payload["parse_mode"] = mode
         req = urllib.request.Request(
             f"https://api.telegram.org/bot{token}/sendMessage",
             data=json.dumps(payload).encode("utf-8"),
