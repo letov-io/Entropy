@@ -47,6 +47,7 @@ runs:
         payload = {
             "chat_id": chat,
             "text": f"Как говорил Летов {letov()} и {message}.",
+            "parse_mode": "MarkdownV2",
         }
         req = urllib.request.Request(
             f"https://api.telegram.org/bot{token}/sendMessage",
